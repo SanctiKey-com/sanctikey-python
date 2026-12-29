@@ -1,0 +1,75 @@
+# Copyright (c) 2026 SanctiKey, LLC.
+# SPDX-License-Identifier: Apache-2.0
+# A pushed version tag builds both packages and, after approval, publishes them to PyPI.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Stop unless the tag is the version of both packages
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          grep -qxF "version = \"$version\"" python/pyproject.toml
+          grep -qxF "version = \"$version\"" mcp/pyproject.toml
+          grep -qxF "dependencies = [\"sanctikey==$version\"]" mcp/pyproject.toml
+          grep -qF "__version__ = \"$version\"" python/sanctikey/__init__.py
+          grep -qxF "__version__ = \"$version\"" mcp/sanctikey_mcp.py
+      - name: Stop when a build tool or an action has a published advisory
+        run: python .github/audit.py
+      - name: Install the build tools (hash-locked)
+        run: pip install --require-hashes --only-binary ':all:' --index-url https://pypi.org/simple -r .github/requirements-release.txt
+      - name: Run both suites
+        run: |
+          (cd python && python -m pytest -q -p no:cacheprovider tests)
+          (cd mcp && PYTHONPATH=../python python -m pytest -q -p no:cacheprovider tests)
+      - name: Build a wheel and a source archive of each package
+        run: |
+          python -m build --no-isolation --outdir dist/python python
+          python -m build --no-isolation --outdir dist/mcp mcp
+          sha256sum dist/*/*
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: dist
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: pypi
+    permissions:
+      id-token: write
+    strategy:
+      max-parallel: 1 # the SDK first: the MCP server depends on it
+      matrix:
+        package: [python, mcp]
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          packages-dir: dist/${{ matrix.package }}
+          attestations: true

@@ -1,0 +1,42 @@
+# Copyright (c) 2026 SanctiKey, LLC.
+# SPDX-License-Identifier: Apache-2.0
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "sanctikey"
+version = "0.1.0"
+description = "Typed Python client for the SanctiKey Custody API."
+readme = "README.md"
+requires-python = ">=3.12"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{ name = "SanctiKey, LLC" }]
+keywords = ["kms", "signing", "encryption", "key management"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Security :: Cryptography",
+    "Typing :: Typed",
+]
+# None: the transport is the standard library.
+dependencies = []
+
+[project.urls]
+Homepage = "https://sanctikey.com"
+Repository = "https://github.com/SanctiKey-com/sanctikey-python"
+Changelog = "https://github.com/SanctiKey-com/sanctikey-python/blob/main/CHANGELOG.md"
+"Security policy" = "https://github.com/SanctiKey-com/sanctikey-python/blob/main/SECURITY.md"
+
+[project.optional-dependencies]
+dev = ["pytest>=9.0"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["sanctikey"]
+
+[tool.hatch.build.targets.sdist]
+include = ["sanctikey", "tests"]
