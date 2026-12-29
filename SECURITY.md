@@ -11,4 +11,4 @@ Please do not open a public issue. Use one of these:
 Say which package and version it is, what an attacker gains, and how to reproduce it. Send no
 real API keys and no customer data.
 
-The security policy at https://sanctikey.com/legal/ governs everything else.
+The security policy at https://sanctikey.com/legal/security-policy/ governs everything else.
